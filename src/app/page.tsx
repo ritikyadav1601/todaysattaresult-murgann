@@ -90,7 +90,14 @@ export default async function HomePage() {
 
         {/* Game Schedule & Contact */}
         <GameScheduleSection />
-
+{/* Monthly Chart */}
+{chartData.results.length > 0 && (
+          <MonthlyChartSection
+            month={chartData.month}
+            year={chartData.year}
+            rows={chartData.results}
+          />
+        )}
         {/* LIVE Section */}
         {filteredLive.length > 0 && (
           <GameSection
@@ -106,7 +113,7 @@ export default async function HomePage() {
         )}
 
         <AdSlot placement="homepage_middle" />
-
+  
         {/* NEXT Section */}
         {filteredNext.length > 0 && (
           <GameSection
@@ -135,14 +142,7 @@ export default async function HomePage() {
  {/* Featured Game Result Pages */}
  <FeaturedGamesBox year={year} />
 
-        {/* Monthly Chart */}
-        {chartData.results.length > 0 && (
-          <MonthlyChartSection
-            month={chartData.month}
-            year={chartData.year}
-            rows={chartData.results}
-          />
-        )}
+      
 
         {/* Telegram Section */}
         <TelegramSection />
@@ -202,7 +202,8 @@ function LiveSpotlight({ spotlight }: { spotlight: { upcomingName: string; decla
       {/* Date/Time Header */}
       <div className="bg-white py-1.5 px-3 text-center">
         <p className="text-xs md:text-sm font-bold text-[#0f172a] font-mono">
-          {format(new Date(), "MMMM d, yyyy h:mm:ss a")}
+          Live Results
+          {/* {format(new Date(), "MMMM d, yyyy h:mm:ss a")} */}
         </p>
       </div>
 
