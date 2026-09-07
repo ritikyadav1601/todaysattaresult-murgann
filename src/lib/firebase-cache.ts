@@ -163,7 +163,7 @@ import type {
   SK24ChartsData,
 } from "./types";
 
-import { adminDb } from "./firebase-admin";
+import { getAdminDb } from "./firebase-admin";
 
 const COLLECTION = "scraped_cache";
 
@@ -173,7 +173,7 @@ export async function saveHomepageToFirestore(
   data: HomepageData
 ): Promise<void> {
   try {
-    await adminDb.collection(COLLECTION).doc("homepage").set({
+    await getAdminDb().collection(COLLECTION).doc("homepage").set({
       live: data.live,
       next: data.next,
       rest: data.rest,
@@ -190,7 +190,7 @@ export async function saveHomepageToFirestore(
 
 export async function getHomepageFromFirestore(): Promise<HomepageData | null> {
   try {
-    const snap = await adminDb
+    const snap = await getAdminDb()
       .collection(COLLECTION)
       .doc("homepage")
       .get();
@@ -224,7 +224,7 @@ export async function saveMonthlyChartToFirestore(
   try {
     const docId = `chart_${month.toLowerCase()}_${year}`;
 
-    await adminDb.collection(COLLECTION).doc(docId).set({
+    await getAdminDb().collection(COLLECTION).doc(docId).set({
       ...data,
       updatedAt: Date.now(),
     });
@@ -243,7 +243,7 @@ export async function getMonthlyChartFromFirestore(
   try {
     const docId = `chart_${month.toLowerCase()}_${year}`;
 
-    const snap = await adminDb
+    const snap = await getAdminDb()
       .collection(COLLECTION)
       .doc(docId)
       .get();
@@ -284,7 +284,7 @@ export async function saveGameChartToFirestore(
     );
     const docId = `game_${slug}_${(month || "current").toLowerCase()}_${year || "current"}`;
 
-    await adminDb.collection(COLLECTION).doc(docId).set({
+    await getAdminDb().collection(COLLECTION).doc(docId).set({
       ...data,
       updatedAt: Date.now(),
     });
@@ -304,7 +304,7 @@ export async function getGameChartFromFirestore(
   try {
     const docId = `game_${slug}_${(month || "current").toLowerCase()}_${year || "current"}`;
 
-    const snap = await adminDb
+    const snap = await getAdminDb()
       .collection(COLLECTION)
       .doc(docId)
       .get();
@@ -337,7 +337,7 @@ export async function saveSK24GamesToFirestore(
   data: SK24GamesData
 ): Promise<void> {
   try {
-    await adminDb.collection(COLLECTION).doc("sk24_games").set({
+    await getAdminDb().collection(COLLECTION).doc("sk24_games").set({
       games: data.games,
       spotlight: data.spotlight || null,
       scrapedAt: data.scrapedAt,
@@ -353,7 +353,7 @@ export async function saveSK24GamesToFirestore(
 
 export async function getSK24GamesFromFirestore(): Promise<SK24GamesData | null> {
   try {
-    const snap = await adminDb
+    const snap = await getAdminDb()
       .collection(COLLECTION)
       .doc("sk24_games")
       .get();
@@ -382,7 +382,7 @@ export async function saveSK24ChartsToFirestore(
   data: SK24ChartsData
 ): Promise<void> {
   try {
-    await adminDb.collection(COLLECTION).doc("sk24_charts").set({
+    await getAdminDb().collection(COLLECTION).doc("sk24_charts").set({
       tables: data.tables,
       scrapedAt: data.scrapedAt,
       updatedAt: Date.now(),
@@ -397,7 +397,7 @@ export async function saveSK24ChartsToFirestore(
 
 export async function getSK24ChartsFromFirestore(): Promise<SK24ChartsData | null> {
   try {
-    const snap = await adminDb
+    const snap = await getAdminDb()
       .collection(COLLECTION)
       .doc("sk24_charts")
       .get();
