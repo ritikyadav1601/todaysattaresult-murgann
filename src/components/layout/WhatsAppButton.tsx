@@ -10,7 +10,7 @@ export function WhatsAppButton() {
   return (
     <div className="fixed bottom-4 right-3 md:bottom-6 md:right-6 z-50 flex flex-col items-center gap-2 md:gap-3">
 <a
-        href={getWhatsAppLink(phone, "VP BHAI")}
+        href={getWhatsAppLink(phone, "KARAN BHAI")}
         target="_blank"
         rel="noopener noreferrer"
         className="bg-green-500 hover:bg-green-600 text-white p-3 md:p-4 rounded-full shadow-lg transition-all hover:scale-110 hover:shadow-green-300/50 hover:shadow-xl"

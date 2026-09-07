@@ -441,7 +441,7 @@ function GameScheduleSection() {
           &#11088; Direct Company No.1 Khaiwal &#11088;
         </p>
         <p className="text-[#1a1a2e] font-extrabold text-3xl md:text-5xl mt-1.5 md:mt-2 tracking-tight">
-          VP BHAI
+          KARAN BHAI
         </p>
 
         {/* Game Schedule List — cream inner card */}
@@ -495,7 +495,7 @@ function GameScheduleSection() {
 
         {/* Contact name */}
         <p className="text-[#1a1a2e] font-extrabold text-2xl md:text-3xl mt-5 md:mt-7">
-          &#128522;&#128522; VP BHAI &#128522;&#128522;
+          &#128522;&#128522; KARAN BHAI &#128522;&#128522;
         </p>
         <p className="text-[#1a1a2e] font-bold text-sm md:text-lg mt-2">
           Game play karne ke liye niche link par click kare
@@ -503,7 +503,7 @@ function GameScheduleSection() {
 
         {/* WhatsApp CTA */}
         <a
-          href={`https://wa.me/${phone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent("VP BHAI")}`}
+          href={`https://wa.me/${phone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent("KARAN BHAI")}`}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-3 bg-[#25D366] hover:bg-[#1fb855] text-white font-extrabold text-lg md:text-xl px-8 py-3.5 rounded-full shadow-lg shadow-green-500/20 transition-all hover:scale-105 hover:shadow-green-400/40 hover:shadow-xl mt-6 md:mt-8"
@@ -523,7 +523,7 @@ function GameScheduleSection() {
 
 function TelegramSection() {
   const phone = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "911234567890";
-  const waLink = `https://wa.me/${phone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent("VP BHAI")}`;
+  const waLink = `https://wa.me/${phone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent("KARAN BHAI")}`;
 
   return (
     <div className="sa opacity-0 translate-y-8 bg-gradient-to-b from-[#0f172a] to-[#1e293b] rounded-xl border border-slate-700 p-5 md:p-8 text-center space-y-4 shadow-lg">
