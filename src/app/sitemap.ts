@@ -11,7 +11,7 @@
 //       priority: 1,
 //     },
 //     {
-//         url: `${baseUrl}/chart`,
+//         url: `${baseUrl}/charts`,
 //         lastModified: new Date(),
 //         changeFrequency: "monthly",
 //         priority: 0.8,
@@ -35,12 +35,14 @@ import { MetadataRoute } from "next";
 import { getHomepageData, getSK24Data } from "@/lib/api-helpers";
 import { getAllPosts } from "@/lib/blog-data";
 import { FEATURED_GAMES } from "@/lib/featured-games";
+import { getCustomGames } from "@/lib/cms-server";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = "https://www.todaysattaresults.com";
 
   const homepage = await getHomepageData();
   const sk24 = await getSK24Data();
+  const customGames = await getCustomGames(true);
 
   const games = [
     ...(homepage?.live || []),
@@ -51,11 +53,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Remove duplicate slugs
   const uniqueSlugs = [
-    ...new Set(
-      games.map((g) =>
+    ...new Set([
+      ...customGames.map((g) => g.slug),
+      ...games.map((g) =>
         g.name.toLowerCase().replace(/\s+/g, "-")
-      )
-    ),
+      ),
+    ]),
   ];
 
   return [
@@ -66,7 +69,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 1,
     },
     {
-      url: `${baseUrl}/chart`,
+      url: `${baseUrl}/charts`,
       lastModified: new Date(),
       changeFrequency: "daily",
       priority: 0.9,

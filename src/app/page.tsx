@@ -1,8 +1,9 @@
+import type { Metadata } from "next";
 import { AdSlot } from "@/components/layout/AdSlot";
 import Link from "next/link";
 import { format } from "date-fns";
-import { FiClock, FiTrendingUp, FiZap, FiPhone } from "react-icons/fi";
-import { FaWhatsapp, FaTelegramPlane } from "react-icons/fa";
+import { FiClock, FiTrendingUp, FiZap } from "react-icons/fi";
+import { FaTelegramPlane } from "react-icons/fa";
 import { WhatsAppModal } from "@/components/layout/WhatsAppModal";
 import { MonthlyChartSection } from "@/components/home/MonthlyChartSection";
 import { ScrollAnimator } from "@/components/home/ScrollAnimator";
@@ -10,11 +11,47 @@ import { getHomepageData, getSK24Data, getMonthlyChart } from "@/lib/api-helpers
 import { FEATURED_GAMES } from "@/lib/featured-games";
 import { isTodayResultDeclared } from "@/lib/utils";
 import type { GameResult, SK24Game } from "@/lib/types";
+import { KhaiwalSection } from "@/components/home/KhaiwalSection";
+import { CustomGamesSection } from "@/components/home/CustomGamesSection";
+import { HomeSeoContent, HomeJsonLd } from "@/components/home/HomeSeoContent";
+import { getCustomGameRows, getHomepageSeo, getKhaiwalConfig } from "@/lib/cms-server";
+import { SITE_NAME, SITE_URL, fillYear } from "@/lib/cms-types";
 
 // Server-render the page and revalidate at most once every 30s. The HTML
 // (results + charts) is cached at the edge, so a traffic spike triggers at most
 // one regeneration per window — no per-request scraping, no client fetch waterfall.
 export const revalidate = 60;
+
+// ─── SEO metadata (Admin → Homepage SEO) ───
+
+export async function generateMetadata(): Promise<Metadata> {
+  const seo = await getHomepageSeo();
+  const year = new Date().getFullYear();
+  const title = fillYear(seo.metaTitle, year);
+  const description = fillYear(seo.metaDescription, year);
+  const images = seo.ogImage ? [{ url: seo.ogImage, width: 1200, height: 630, alt: title }] : undefined;
+  return {
+    title: { absolute: title },
+    description,
+    keywords: seo.keywords.map((k) => fillYear(k, year)),
+    alternates: { canonical: SITE_URL },
+    openGraph: {
+      type: "website",
+      locale: "en_IN",
+      url: SITE_URL,
+      siteName: SITE_NAME,
+      title,
+      description,
+      images,
+    },
+    twitter: { card: images ? "summary_large_image" : "summary", title, description },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: { index: true, follow: true, "max-snippet": -1, "max-image-preview": "large" },
+    },
+  };
+}
 
 // ─── Main Page (Server Component) ───
 
@@ -24,11 +61,17 @@ export default async function HomePage() {
   const year = format(now, "yyyy");
 
   // Fetch everything on the server, directly from the data layer (no self-HTTP).
-  const [homepage, sk24, chart] = await Promise.all([
+  const [homepage, sk24, chart, khaiwal, seo, customRows] = await Promise.all([
     getHomepageData(),
     getSK24Data(),
     getMonthlyChart(month, year),
+    getKhaiwalConfig(),
+    getHomepageSeo(),
+    getCustomGameRows(),
   ]);
+  const yearNum = now.getFullYear();
+  const khaiwalWa = (khaiwal.whatsappNumber || khaiwal.phone).replace(/[^0-9]/g, "");
+  const waLink = `https://wa.me/${khaiwalWa}?text=${encodeURIComponent(khaiwal.whatsappMessage)}`;
 
   const liveResults = homepage?.live ?? [];
   const nextResults = homepage?.next ?? [];
@@ -54,13 +97,19 @@ export default async function HomePage() {
   );
   return (
     <ScrollAnimator>
-      <WhatsAppModal />
+      <HomeJsonLd seo={seo} year={yearNum} />
+      {khaiwal.enabled && khaiwal.showFloatingWhatsapp && khaiwalWa && (
+        <WhatsAppModal phone={khaiwalWa} message={khaiwal.whatsappMessage} text={khaiwal.floatingButtonText} />
+      )}
 
       {/* Hero */}
       <div className="bg-gradient-to-b from-[#0f172a] to-[#1e293b] text-white text-center py-5 md:py-8 px-3 md:px-4">
         <h1 className="text-2xl sm:text-xl md:text-4xl font-extrabold tracking-tight mb-1 md:mb-2">
-        TodaySattaResults.com - Live Gali, Desawar, Faridabad &amp; Ghaziabad Results
+          {fillYear(seo.h1, yearNum)}
         </h1>
+        {seo.heroSubtitle && (
+          <p className="text-slate-300 text-xs md:text-sm max-w-2xl mx-auto">{fillYear(seo.heroSubtitle, yearNum)}</p>
+        )}
         <div className="mt-2.5 md:mt-4 inline-flex items-center gap-1.5 md:gap-2 bg-white/5 border border-white/10 rounded-full px-3 md:px-5 py-1.5 md:py-2 text-[14px] md:text-xs text-slate-300">
           <span className="w-1.5 h-1.5 md:w-2 md:h-2 bg-emerald-400 rounded-full animate-live-pulse" />
           Last Updated: {updatedAt}
@@ -71,7 +120,7 @@ export default async function HomePage() {
       <div className="bg-[#1e293b] border-b border-slate-700 py-1.5 md:py-2 px-2 md:px-4">
         <p className="text-center text-[12px] sm:text-[10px] md:text-xs text-slate-400 max-w-4xl mx-auto leading-relaxed">
           <span className="font-bold text-[#e63946]">DISCLAIMER:</span>{" "}
-          TodaySattaResults.com is an independent informational website. We do not promote gambling or betting.{" "}
+          {fillYear(seo.disclaimerShort, yearNum)}{" "}
           <Link href="/disclaimer" className="text-[#d4a017] hover:underline font-medium">
             Read Full Disclaimer
           </Link>
@@ -85,11 +134,14 @@ export default async function HomePage() {
         {/* Live Spotlight — next upcoming + last declared */}
         {spotlight && <LiveSpotlight spotlight={spotlight} />}
 
+        {/* Admin-declared games (Admin → Games / Game Results) */}
+        <CustomGamesSection rows={customRows} year={yearNum} />
+
         {/* Satta King 24 Results */}
         {sk24Games.length > 0 && <SK24ResultsSection games={sk24Games} />}
 
         {/* Game Schedule & Contact */}
-        <GameScheduleSection />
+        <KhaiwalSection data={khaiwal} />
 {/* Monthly Chart */}
 {chartData.results.length > 0 && (
           <MonthlyChartSection
@@ -145,7 +197,7 @@ export default async function HomePage() {
       
 
         {/* Telegram Section */}
-        <TelegramSection />
+        {khaiwal.enabled && khaiwalWa && <TelegramSection waLink={waLink} />}
 
         {/* CTA */}
         <div className="sa opacity-0 translate-y-8 bg-[#0d1b2a] rounded-xl p-4 md:p-6 text-center border border-white/10">
@@ -156,7 +208,7 @@ export default async function HomePage() {
         <AdSlot placement="homepage_bottom" />
 
         {/* SEO Content */}
-        <SeoContent />
+        <HomeSeoContent seo={seo} year={yearNum} customGames={customRows.map((r) => r.game)} />
       </div>
     </ScrollAnimator>
   );
@@ -398,133 +450,9 @@ function SK24ResultsSection({ games }: { games: SK24Game[] }) {
   );
 }
 
-// ─── Game Schedule & Contact Section ───
-
-function GameScheduleSection() {
-  const phone = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "911234567890";
-
-  const gameSchedule = [
-    { name: "शिवधाम", time: "01:20 PM" },
-    { name: "पुष्कर बाजार", time: "02:20 PM" },
-    { name: "दिल्ली बाजार", time: "03:00 PM" },
-    { name: "श्री श्याम", time: "04:10 PM" },
-    { name: "श्री गणेश", time: "04:20 PM" },
-    { name: "कोलंबिया", time: "05:00 PM" },
-    { name: "फरीदाबाद", time: "06:00 PM" },
-    { name: "मक्का मदीना", time: "07:20 PM" },
-    { name: "गाज़ियाबाद", time: "09:20 PM" },
-    { name: "कालका नाइट", time: "09:50 PM" },
-    { name: "गली", time: "11:20 PM" },
-    { name: "दिसावर", time: "03:20 AM" },
-  ];
-
-  return (
-    <section className="">
-      <div className="flex items-center gap-2.5 md:gap-3 mb-3">
-        <div className="p-2 rounded-lg bg-[#d97706] text-white shrink-0">
-          <FiPhone size={18} />
-        </div>
-        <div className="min-w-0">
-          <h2 className="text-xl md:text-lg font-extrabold text-[#1a1a2e]">
-            Game Schedule & Contact
-          </h2>
-          <p className="text-[14px] md:text-xs text-gray-400">
-            Game play करने के लिये संपर्क करे
-          </p>
-        </div>
-      </div>
-
-      {/* Yellow contact card with red dashed border */}
-      <div className="rounded-2xl border-2 border-dashed border-[#e63946] bg-gradient-to-b from-[#FFD93B] via-[#FCE684] to-[#FEF9E7] px-4 md:px-10 py-6 md:py-9 text-center shadow-lg">
-        {/* Header */}
-        <p className="text-[#1a1a2e] font-extrabold text-base md:text-2xl tracking-tight">
-          &#11088; Direct Company No.1 Khaiwal &#11088;
-        </p>
-        <p className="text-[#1a1a2e] font-extrabold text-3xl md:text-5xl mt-1.5 md:mt-2 tracking-tight">
-          KARAN BHAI
-        </p>
-
-        {/* Game Schedule List — cream inner card */}
-        <div className="max-w-xl mx-auto mt-5 md:mt-7 bg-[#FFFBEA] rounded-2xl border border-[#EBD98A] shadow-sm px-4 md:px-7 py-3 md:py-4 text-left">
-          {gameSchedule.map((game, i) => (
-            <div
-              key={i}
-              className={`flex items-center gap-2 py-2.5 md:py-3 ${
-                i !== gameSchedule.length - 1 ? "border-b border-dashed border-[#E0CF8A]" : ""
-              }`}
-            >
-              <span className="text-lg md:text-xl">&#9200;</span>
-              <span className="text-[#1a1a2e] font-bold text-base md:text-xl">
-                {game.name}
-              </span>
-              <span className="flex-1" />
-              <span className="text-[#1a1a2e] font-extrabold text-base md:text-xl tracking-wide">
-                {game.time}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        {/* Rate cards */}
-        <div className="max-w-md mx-auto mt-6 md:mt-8 grid grid-cols-2 gap-3 md:gap-4">
-          <div className="bg-white rounded-xl border-2 border-[#E0B43A] px-4 py-3 shadow-sm">
-            <p className="text-gray-500 font-bold text-[11px] md:text-xs uppercase tracking-widest">Jodi Rate</p>
-            <p className="text-[#1e40af] font-extrabold text-2xl md:text-3xl mt-0.5">10-960</p>
-          </div>
-          <div className="bg-white rounded-xl border-2 border-[#E0B43A] px-4 py-3 shadow-sm">
-            <p className="text-gray-500 font-bold text-[11px] md:text-xs uppercase tracking-widest">Haruf Rate</p>
-            <p className="text-[#1e40af] font-extrabold text-2xl md:text-3xl mt-0.5">100-960</p>
-          </div>
-        </div>
-
-        {/* Payment options */}
-        <p className="text-[#1a1a2e] font-extrabold text-sm md:text-lg uppercase tracking-wide mt-6 md:mt-8">
-          PAYTM &bull; PHONEPE &bull; GOOGLE PAY &bull; BANK TRANSFER
-        </p>
-        <p className="text-[#e63946] font-bold text-xs md:text-sm mt-1.5">
-          PhonePe, GooglePay &amp; Paytm Scanner Available
-        </p>
-
-        {/* Phone number */}
-        <a
-          href={`tel:+${phone.replace(/[^0-9]/g, "")}`}
-          className="block text-[#1e40af] font-extrabold text-3xl md:text-5xl tracking-tight underline underline-offset-4 decoration-2 mt-5 md:mt-7 hover:text-[#1d4ed8] transition-colors break-all"
-        >
-          +{phone.replace(/[^0-9]/g, "")}
-        </a>
-
-        {/* Contact name */}
-        <p className="text-[#1a1a2e] font-extrabold text-2xl md:text-3xl mt-5 md:mt-7">
-          &#128522;&#128522; KARAN BHAI &#128522;&#128522;
-        </p>
-        <p className="text-[#1a1a2e] font-bold text-sm md:text-lg mt-2">
-          Game play karne ke liye niche link par click kare
-        </p>
-
-        {/* WhatsApp CTA */}
-        <a
-          href={`https://wa.me/${phone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent("KARAN BHAI")}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-3 bg-[#25D366] hover:bg-[#1fb855] text-white font-extrabold text-lg md:text-xl px-8 py-3.5 rounded-full shadow-lg shadow-green-500/20 transition-all hover:scale-105 hover:shadow-green-400/40 hover:shadow-xl mt-6 md:mt-8"
-        >
-          <FaWhatsapp className="w-7 h-7 md:w-8 md:h-8" />
-          <div className="text-left">
-            <div className="text-lg md:text-xl font-extrabold leading-tight">WhatsApp</div>
-            <div className="text-xs font-semibold opacity-90">Click To Chat</div>
-          </div>
-        </a>
-      </div>
-    </section>
-  );
-}
-
 // ─── Telegram Section ───
 
-function TelegramSection() {
-  const phone = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "911234567890";
-  const waLink = `https://wa.me/${phone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent("KARAN BHAI")}`;
-
+function TelegramSection({ waLink }: { waLink: string }) {
   return (
     <div className="sa opacity-0 translate-y-8 bg-gradient-to-b from-[#0f172a] to-[#1e293b] rounded-xl border border-slate-700 p-5 md:p-8 text-center space-y-4 shadow-lg">
       <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#0088cc]/20 mb-1">
@@ -548,156 +476,6 @@ function TelegramSection() {
       <p className="text-slate-400 text-xs md:text-sm leading-relaxed max-w-lg mx-auto">
         Website ko bookmark kar lo, taaki aapko rozana 2-3 game passing aur latest updates milti rahein.
       </p>
-    </div>
-  );
-}
-
-// ─── SEO Content ───
-
-function SeoContent() {
-  const year = new Date().getFullYear();
-  return (
-    <div className="sa opacity-0 translate-y-8 bg-white rounded-xl border border-gray-200 p-4 md:p-8 space-y-4 md:space-y-5 text-xs md:text-sm text-gray-600 leading-relaxed shadow-sm">
-      <h2 className="text-xl md:text-2xl font-extrabold text-[#0d1b2a]">Today Satta Result {year}</h2>
-      <p>
-        Welcome to Today Satta Result, where you can check the latest Satta King results updated every day. We provide fast and accurate results for popular markets including Gali, Desawar, Faridabad and Ghaziabad. Our goal is to make it easy for visitors to find today&apos;s results, previous records and daily updates in one place.
-      </p>
-
-      <h2 className="text-xl font-bold text-[#0d1b2a]">Live Satta King Result</h2>
-      <p>
-        Our website updates the latest Satta King results throughout the day. Whether you are looking for Gali Result, Desawar Result, Faridabad Result or Ghaziabad Result, you can check all available market results quickly.
-      </p>
-
-      <h2 className="text-xl font-bold text-[#0d1b2a]">Gali Result Today</h2>
-      <p>
-        Gali is one of the most searched Satta markets. We publish the latest Gali Result along with previous records so users can easily review earlier outcomes.
-      </p>
-
-      <h2 className="text-xl font-bold text-[#0d1b2a]">Desawar Result Today</h2>
-      <p>
-        Find the latest Desawar Result with daily updates. Historical results are also available to help visitors check previous records.
-      </p>
-
-      <h2 className="text-xl font-bold text-[#0d1b2a]">Faridabad Result Today</h2>
-      <p>
-        Today&apos;s Faridabad Result is updated regularly after the official market declaration. Previous charts and old results are also available.
-      </p>
-
-      <h2 className="text-xl font-bold text-[#0d1b2a]">Ghaziabad Result Today</h2>
-      <p>
-        Check the latest Ghaziabad Result along with daily updates and historical records in a simple and easy-to-read format.
-      </p>
-
-      <h2 className="text-xl font-bold text-[#0d1b2a]">Satta King Chart</h2>
-      <p>
-        Our website also provides Satta King charts for different markets. Here is the daily timetable for the core markets, and you can view old records and previous results for reference using the chart links beside each game.
-      </p>
-      <div className="overflow-x-auto">
-        <table className="w-full text-xs md:text-sm border border-gray-200 rounded-lg overflow-hidden">
-          <thead>
-            <tr className="bg-[#0f172a] text-white">
-              <th className="py-2 px-3 text-left font-semibold">Game Name</th>
-              <th className="py-2 px-3 text-left font-semibold">Official Draw Time</th>
-              <th className="py-2 px-3 text-left font-semibold">Update Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr className="border-t border-gray-100 bg-white">
-              <td className="py-2 px-3 font-bold text-[#1a1a2e]">Desawar Satta</td>
-              <td className="py-2 px-3">05:00 AM</td>
-              <td className="py-2 px-3 text-emerald-600 font-medium">Early Morning Live Update</td>
-            </tr>
-            <tr className="border-t border-gray-100 bg-gray-50/40">
-              <td className="py-2 px-3 font-bold text-[#1a1a2e]">Delhi Bazar</td>
-              <td className="py-2 px-3">03:00 PM</td>
-              <td className="py-2 px-3 text-emerald-600 font-medium">Afternoon Live Update</td>
-            </tr>
-            <tr className="border-t border-gray-100 bg-white">
-              <td className="py-2 px-3 font-bold text-[#1a1a2e]">Shri Ganesh</td>
-              <td className="py-2 px-3">04:30 PM</td>
-              <td className="py-2 px-3 text-emerald-600 font-medium">Evening Live Update</td>
-            </tr>
-            <tr className="border-t border-gray-100 bg-gray-50/40">
-              <td className="py-2 px-3 font-bold text-[#1a1a2e]">Faridabad Satta</td>
-              <td className="py-2 px-3">06:00 PM</td>
-              <td className="py-2 px-3 text-emerald-600 font-medium">Late Evening Live Update</td>
-            </tr>
-            <tr className="border-t border-gray-100 bg-white">
-              <td className="py-2 px-3 font-bold text-[#1a1a2e]">Ghaziabad Satta</td>
-              <td className="py-2 px-3">09:25 PM</td>
-              <td className="py-2 px-3 text-emerald-600 font-medium">Prime Night Live Update</td>
-            </tr>
-            <tr className="border-t border-gray-100 bg-gray-50/40">
-              <td className="py-2 px-3 font-bold text-[#1a1a2e]">Gali Satta</td>
-              <td className="py-2 px-3">11:25 PM</td>
-              <td className="py-2 px-3 text-emerald-600 font-medium">Midnight Live Update</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h2 className="text-xl font-bold text-[#0d1b2a]">Why Choose Today Satta Result?</h2>
-      <ul className="list-none space-y-2 pl-0">
-        <li className="flex items-start gap-2">
-          <span className="text-[#e63946] mt-0.5">&#10003;</span>
-          <span>Fast daily result updates</span>
-        </li>
-        <li className="flex items-start gap-2">
-          <span className="text-[#e63946] mt-0.5">&#10003;</span>
-          <span>Mobile-friendly website</span>
-        </li>
-        <li className="flex items-start gap-2">
-          <span className="text-[#e63946] mt-0.5">&#10003;</span>
-          <span>Easy navigation</span>
-        </li>
-        <li className="flex items-start gap-2">
-          <span className="text-[#e63946] mt-0.5">&#10003;</span>
-          <span>Daily market records</span>
-        </li>
-        <li className="flex items-start gap-2">
-          <span className="text-[#e63946] mt-0.5">&#10003;</span>
-          <span>Historical charts</span>
-        </li>
-        <li className="flex items-start gap-2">
-          <span className="text-[#e63946] mt-0.5">&#10003;</span>
-          <span>Simple and clean design</span>
-        </li>
-      </ul>
-
-      <h2 className="text-xl font-bold text-[#0d1b2a]">Frequently Asked Questions</h2>
-      <div className="space-y-3">
-        <div>
-          <h3 className="text-base font-bold text-[#0d1b2a]">What is Today Satta Result?</h3>
-          <p>
-            Today Satta Result shows the latest daily results for popular Satta King markets including Gali, Desawar, Faridabad and Ghaziabad.
-          </p>
-        </div>
-        <div>
-          <h3 className="text-base font-bold text-[#0d1b2a]">How often are results updated?</h3>
-          <p>
-            Results are updated as soon as the respective market declares them.
-          </p>
-        </div>
-        <div>
-          <h3 className="text-base font-bold text-[#0d1b2a]">Can I check old Satta results?</h3>
-          <p>
-            Yes. Previous results and charts are available for different markets.
-          </p>
-        </div>
-        <div>
-          <h3 className="text-base font-bold text-[#0d1b2a]">Is this website mobile friendly?</h3>
-          <p>
-            Yes. The website is designed to work smoothly on mobile, tablet and desktop devices.
-          </p>
-        </div>
-      </div>
-
-      <h3 className="text-lg font-bold text-[#0d1b2a]">Disclaimer</h3>
-      <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-xs text-red-700">
-        This website is provided for informational purposes only. We do not own, operate, or facilitate any form of online gambling, lottery, betting, or Satta Matka operations. Participation in these activities may be illegal or restricted under your local state laws. Visitors should use the information responsibly and comply with the laws applicable in their location.
-      </div>
-      {/* Spacer for fixed WhatsApp button */}
-      <div className="h-20" />
     </div>
   );
 }

@@ -71,5 +71,24 @@ service cloud.firestore {
       allow read, update: if isAdmin();
       allow delete: if isSuperAdmin();
     }
+
+    // Admin-managed CMS content (khaiwal chart, homepage SEO): public read, admin write
+    match /cms/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Admin-managed games: public read, admin write
+    match /custom_games/{gameId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Admin-declared results, one doc per IST date (YYYY-MM-DD): public read, admin write
+    match /custom_results/{date} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
   }
 }

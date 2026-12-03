@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useEffect, FormEvent } from "react";
-import { getAllBanners, saveBanner, deleteBanner } from "@/lib/firestore";
-import { uploadImage } from "@/lib/storage";
+import { getAllBanners, saveBanner, deleteBanner, uploadImage } from "@/lib/admin-api";
 import { useAuth } from "@/context/AuthContext";
 import toast from "react-hot-toast";
 import type { Banner } from "@/types";

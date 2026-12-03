@@ -41,6 +41,7 @@ export default function GameChartPage({
         setRows(data.results || []);
         setDisplayMonth(data.month || m.charAt(0).toUpperCase() + m.slice(1));
         setDisplayYear(data.year || y);
+        if (data.time) setResultTime(data.time);
       } else {
         setRows([]);
       }

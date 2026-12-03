@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, FormEvent } from "react";
-import { getNotifications, saveNotification } from "@/lib/firestore";
+import { getNotifications, saveNotification } from "@/lib/admin-api";
 import { useAuth } from "@/context/AuthContext";
 import { DEFAULT_GAMES } from "@/lib/utils";
 import toast from "react-hot-toast";

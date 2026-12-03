@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getCustomGameBySlug } from "@/lib/cms-server";
 
 // Custom meta descriptions per game chart slug.
 const CHART_DESCRIPTIONS: Record<string, string> = {
@@ -60,13 +61,19 @@ export async function generateMetadata({
   params: Promise<{ gameCode: string }>;
 }): Promise<Metadata> {
   const { gameCode } = await params;
-  const gameName = toTitleCase(gameCode);
+  const custom = await getCustomGameBySlug(gameCode);
+  const gameName = custom ? toTitleCase(custom.name.toLowerCase().replace(/\s+/g, "-")) : toTitleCase(gameCode);
 
   const title = `${gameName} Satta King Chart | Today Result & Old Record`;
+  const customDescription = custom
+    ? custom.description ||
+      `${gameName} Satta King result today at ${custom.time}. Check ${gameName} chart with old records, previous results and month-wise history.`
+    : undefined;
   const description =
+    customDescription ??
     CHART_DESCRIPTIONS[gameCode] ??
     `Check the latest ${gameName} Satta King chart with today's result, old records, previous winning numbers, and complete historical data.`;
-  const url = `https://todaysattaresults.com/chart/${gameCode}`;
+  const url = `https://www.todaysattaresults.com/chart/${gameCode}`;
 
   return {
     title: { absolute: title },

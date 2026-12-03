@@ -6,6 +6,9 @@ import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
 import { Toaster } from "react-hot-toast";
 
 export const metadata: Metadata = {
+  // Pages set their own canonical; a root-level canonical would point every
+  // page (about, blog, charts...) at the homepage.
+  metadataBase: new URL("https://www.todaysattaresults.com"),
   title: {
     default: "Today Satta Result 2026 | Live Gali, Desawar, Faridabad & Ghaziabad Results",
     template: "%s | Today Satta Result",
@@ -42,7 +45,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_IN",
-    url: "https://todaysattaresults.com",
+    url: "https://www.todaysattaresults.com",
     siteName: "Today Satta Result",
     title: "Today Satta Result 2026 | Live Gali, Desawar, Faridabad & Ghaziabad Results",
     description:
@@ -51,9 +54,6 @@ export const metadata: Metadata = {
   robots: {
     index: true,
     follow: true,
-  },
-  alternates: {
-    canonical: "https://www.todaysattaresults.com",
   },
 };
 

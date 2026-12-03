@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { getContactMessages, markMessageRead } from "@/lib/firestore";
+import { getContactMessages, markMessageRead } from "@/lib/admin-api";
 import toast from "react-hot-toast";
 import type { ContactMessage } from "@/types";
 import { FiMail, FiCheck } from "react-icons/fi";

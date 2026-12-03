@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, FormEvent } from "react";
-import { getSiteConfig, updateSiteConfig } from "@/lib/firestore";
+import { getSiteConfig, updateSiteConfig } from "@/lib/admin-api";
 import toast from "react-hot-toast";
 
 export default function AdminSiteConfigPage() {

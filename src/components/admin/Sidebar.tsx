@@ -7,8 +7,7 @@ import { useState } from "react";
 import {
   FiHome,
   FiList,
-  FiBarChart2,
-  FiImage,
+    FiImage,
   FiBell,
   FiDollarSign,
   FiSettings,
@@ -16,16 +15,21 @@ import {
   FiMenu,
   FiX,
   FiMail,
+  FiGrid,
+  FiPhoneCall,
+  FiSearch,
 } from "react-icons/fi";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { href: "/admin/dashboard", label: "Dashboard", icon: FiHome },
-  { href: "/admin/results", label: "Results", icon: FiList },
-  { href: "/admin/charts", label: "Charts", icon: FiBarChart2 },
+  { href: "/admin/results", label: "Game Results", icon: FiList },
+  { href: "/admin/games", label: "Games", icon: FiGrid },
+  { href: "/admin/khaiwal", label: "Khaiwal Chart", icon: FiPhoneCall },
+  { href: "/admin/seo", label: "Homepage SEO", icon: FiSearch },
   { href: "/admin/banners", label: "Banners", icon: FiImage },
-  { href: "/admin/notifications", label: "Notifications", icon: FiBell },
   { href: "/admin/ads", label: "Advertisements", icon: FiDollarSign },
+  { href: "/admin/notifications", label: "Notifications", icon: FiBell },
   { href: "/admin/contacts", label: "Messages", icon: FiMail },
   { href: "/admin/site-config", label: "Site Config", icon: FiSettings },
 ];
@@ -71,7 +75,7 @@ export function AdminSidebar() {
         <nav className="flex-1 py-4 overflow-y-auto">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.href;
+            const active = pathname === item.href || pathname.startsWith(item.href + "/");
             return (
               <Link
                 key={item.href}

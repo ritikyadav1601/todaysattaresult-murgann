@@ -1,14 +1,23 @@
 import Link from "next/link";
 import { DEFAULT_GAMES } from "@/lib/utils";
 import type { Metadata } from "next";
+import { getCustomGames } from "@/lib/cms-server";
+
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Chart Records - All Games",
   description:
     "View historical chart records for Gali, Desawar, Ghaziabad, Faridabad and more games.",
+  alternates: { canonical: "https://www.todaysattaresults.com/charts" },
 };
 
-export default function ChartsPage() {
+export default async function ChartsPage() {
+  const customGames = await getCustomGames(true);
+  const games = [
+    ...customGames.map((g) => ({ gameCode: g.slug, gameName: g.name, resultTime: g.time })),
+    ...DEFAULT_GAMES.filter((d) => !customGames.some((c) => c.slug === d.gameCode)),
+  ];
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
       <h1 className="text-2xl md:text-3xl font-extrabold text-[#1e3a5f] text-center mb-8">
@@ -19,7 +28,7 @@ export default function ChartsPage() {
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {DEFAULT_GAMES.map((game) => (
+        {games.map((game) => (
           <Link
             key={game.gameCode}
             href={`/chart/${game.gameCode}`}

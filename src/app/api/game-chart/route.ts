@@ -4,6 +4,67 @@ import { scrapeGameChart, scrapeSK24GameChart } from "@/lib/scraper";
 import { getGameChartFromFirestore, saveGameChartToFirestore } from "@/lib/firebase-cache";
 import type { GameChartData } from "@/lib/types";
 import { memGet, memSet, CHART_CACHE_HEADERS } from "@/lib/api-helpers";
+import { getCustomGames, getCustomResultsForMonth, istDateString } from "@/lib/cms-server";
+import { isTodayResultDeclared } from "@/lib/utils";
+import type { CustomGame } from "@/lib/cms-types";
+
+const MONTHS = [
+  "january", "february", "march", "april", "may", "june",
+  "july", "august", "september", "october", "november", "december",
+];
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+const CUSTOM_CACHE_HEADERS = {
+  "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+  "CDN-Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+  "Vercel-CDN-Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+} as const;
+
+async function findCustomGame(slug: string): Promise<CustomGame | null> {
+  let games = memGet<CustomGame[]>("custom-games");
+  if (!games) {
+    games = await getCustomGames(true);
+    memSet("custom-games", games, 30);
+  }
+  return games.find((g) => g.slug === slug) ?? null;
+}
+
+// Chart for an admin-managed game, built from custom_results (Admin → Game Results).
+async function customGameChart(game: CustomGame, month?: string, year?: string) {
+  const todayIst = istDateString(0);
+  const y = Number(year) || Number(todayIst.slice(0, 4));
+  const mIdx = month ? MONTHS.indexOf(month.toLowerCase()) : Number(todayIst.slice(5, 7)) - 1;
+  const m = mIdx >= 0 ? mIdx + 1 : Number(todayIst.slice(5, 7));
+  const mm = String(m).padStart(2, "0");
+  const days = await getCustomResultsForMonth(y, m);
+  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+
+  const results: { date: string; day: string; result: string }[] = [];
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${y}-${mm}-${String(d).padStart(2, "0")}`;
+    if (iso > todayIst) break; // no future rows
+    let result = days[iso]?.[game.id] || "XX";
+    if (iso === todayIst && !isTodayResultDeclared(game.time)) result = "XX";
+    results.push({
+      date: `${String(d).padStart(2, "0")}-${mm}-${y}`,
+      day: WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()],
+      result,
+    });
+  }
+  const monthName = MONTHS[m - 1].charAt(0).toUpperCase() + MONTHS[m - 1].slice(1);
+  return {
+    success: true,
+    gameName: game.name,
+    chartTitle: `${game.name} Chart ${monthName} ${y}`,
+    month: monthName,
+    year: String(y),
+    columns: ["Date", "Day", game.name],
+    results,
+    time: game.time,
+    custom: true,
+    scrapedAt: Date.now(),
+  };
+}
 
 // Homepage uses Hinglish display spellings, but Firebase + the source site
 // store charts under canonical slugs. Normalize before any lookup so the
@@ -35,6 +96,12 @@ export async function GET(req: NextRequest) {
   }
 
   const slug = SLUG_ALIASES[rawSlug.toLowerCase()] || rawSlug.toLowerCase();
+  // Admin-managed games are served from our own database, never scraped.
+  const customGame = await findCustomGame(slug).catch(() => null);
+  if (customGame) {
+    return Response.json(await customGameChart(customGame, month, year), { headers: CUSTOM_CACHE_HEADERS });
+  }
+
   const cacheKey = `game:${slug}:${month || "current"}:${year || "current"}`;
   console.log({
     api: "game-chart",

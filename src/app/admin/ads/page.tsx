@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useEffect, FormEvent } from "react";
-import { getAllAds, saveAd, deleteAd } from "@/lib/firestore";
-import { uploadImage } from "@/lib/storage";
+import { getAllAds, saveAd, deleteAd, uploadImage } from "@/lib/admin-api";
 import { useAuth } from "@/context/AuthContext";
 import { Timestamp } from "firebase/firestore";
 import toast from "react-hot-toast";
